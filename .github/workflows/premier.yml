@@ -1,0 +1,31 @@
+name: Premier commentaire TikTok
+# Pose sous chaque nouvelle vidéo TikTok le premier commentaire prévu dans Zernio (champ firstComment).
+# 16-21 UTC = 17 h - 22 h 55 à Paris en hiver ; à l'heure d'été (fin mars), passer à 15-20.
+on:
+  schedule:
+    - cron: "*/5 16-21 * * *"
+  workflow_dispatch:
+    inputs:
+      simulation:
+        description: "N'envoie rien"
+        type: boolean
+        default: true
+concurrency:
+  group: premier
+  cancel-in-progress: false
+jobs:
+  premier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Premier commentaire
+        run: python3 premier_tiktok.py ${{ (github.event_name == 'workflow_dispatch' && inputs.simulation) && '--simulation' || '' }}
+        env:
+          PYTHONIOENCODING: utf-8
+          ZERNIO_API_KEY_BJORN: ${{ secrets.ZERNIO_API_KEY_BJORN }}
+          ZERNIO_API_KEY_CLEM: ${{ secrets.ZERNIO_API_KEY_CLEM }}
+          ZERNIO_API_KEY_KUNGFU: ${{ secrets.ZERNIO_API_KEY_KUNGFU }}
+          ZERNIO_API_KEY_CRASHTEST: ${{ secrets.ZERNIO_API_KEY_CRASHTEST }}
+          ZERNIO_API_KEY_SIMULATEUR: ${{ secrets.ZERNIO_API_KEY_SIMULATEUR }}
+          ZERNIO_API_KEY_EMERVEILLEMENT: ${{ secrets.ZERNIO_API_KEY_EMERVEILLEMENT }}
