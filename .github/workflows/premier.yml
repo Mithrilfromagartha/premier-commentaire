@@ -1,9 +1,11 @@
 name: Premier commentaire TikTok
 # Pose sous chaque nouvelle vidéo TikTok le premier commentaire prévu dans Zernio (champ firstComment).
-# 16-21 UTC = 17 h - 22 h 55 à Paris en hiver ; à l'heure d'été (fin mars), passer à 15-20.
+# GitHub saute souvent les crons rapprochés : un seul lancement boucle donc toutes les 5 min jusqu'à
+# 22 h 55 de Paris (21 h 55 UTC), 5 h 45 au plus. Les autres démarrages prévus prennent le relais.
+# Heures d'hiver ; à l'heure d'été (fin mars) : cron 14-20 et FIN 20:55.
 on:
   schedule:
-    - cron: "*/5 16-21 * * *"
+    - cron: "7,37 15-21 * * *"
   workflow_dispatch:
     inputs:
       simulation:
@@ -16,12 +18,27 @@ concurrency:
 jobs:
   premier:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Premier commentaire
-        run: python3 premier_tiktok.py ${{ (github.event_name == 'workflow_dispatch' && inputs.simulation) && '--simulation' || '' }}
+        run: |
+          if [ "$MANUEL" = "true" ]; then python3 premier_tiktok.py --simulation; exit; fi
+          if [ "$EVENEMENT" = "workflow_dispatch" ]; then python3 premier_tiktok.py; exit; fi
+          fin=$(date -u -d "today $FIN" +%s)
+          max=$(( $(date +%s) + 20700 ))
+          [ "$max" -lt "$fin" ] && fin=$max
+          code=0
+          while true; do
+            python3 premier_tiktok.py || code=1
+            [ $(( $(date +%s) + 300 )) -gt "$fin" ] && break
+            sleep 300
+          done
+          exit $code
         env:
+          FIN: "21:55"
+          EVENEMENT: ${{ github.event_name }}
+          MANUEL: ${{ github.event_name == 'workflow_dispatch' && inputs.simulation }}
           PYTHONIOENCODING: utf-8
           ZERNIO_API_KEY_BJORN: ${{ secrets.ZERNIO_API_KEY_BJORN }}
           ZERNIO_API_KEY_CLEM: ${{ secrets.ZERNIO_API_KEY_CLEM }}
